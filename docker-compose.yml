@@ -1,0 +1,35 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: gwc-backend
+    restart: unless-stopped
+    env_file:
+      # On the VPS create backend/.env (copy from backend/env.example)
+      - ./backend/.env
+    volumes:
+      # Persist uploads (deposit screenshots, etc.)
+      - backend_uploads:/app/uploads
+    expose:
+      - "5000"
+
+  frontend:
+    build:
+      context: ./frontend/gwc-frontend
+      dockerfile: Dockerfile
+      args:
+        # Optional: set these in a root ".env" for docker compose, or leave empty for same-origin /api
+        - REACT_APP_API_BASE_URL=${REACT_APP_API_BASE_URL}
+        - REACT_APP_UPLOADS_BASE_URL=${REACT_APP_UPLOADS_BASE_URL}
+    container_name: gwc-frontend
+    restart: unless-stopped
+    ports:
+      # Bind only to localhost; public traffic should go through host Nginx (HTTPS) -> http://127.0.0.1:8080
+      - "127.0.0.1:8080:80"
+    depends_on:
+      - backend
+
+volumes:
+  backend_uploads:
+
